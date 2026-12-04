@@ -1,6 +1,7 @@
 // Conversion tables. `equiv` values within a table are doses treated as equivalent.
 // `step` is the practical dosing increment used to round results.
 // `alt` lists values from other sources that differ, on the same scale as `equiv`.
+// An `alt` with `pair` applies only when converting to or from the drugs listed.
 const UNREVIEWED = { status: 'unverified', by: null, date: null };
 
 // Short names used when showing conflicting values. Each maps to a reference id.
@@ -11,6 +12,8 @@ export const SOURCES = {
   abda: { label: 'ABDA', ref: null },
   potency: { label: 'Acid-suppression potency', ref: 'grahamTansel2018' },
   brater: { label: 'Brater 1998', ref: 'brater1998' },
+  transform: { label: 'TRANSFORM-HF practice', ref: 'mentz2023' },
+  bumexLabel: { label: 'Bumetanide label', ref: 'bumexLabel' },
   cdc: { label: 'CDC 2022 MME factor', ref: 'cdc2022' },
   heiskanen: { label: 'Heiskanen and Kalso 1997', ref: 'heiskanen1997' },
   bruera96: { label: 'Bruera 1996', ref: 'bruera1996' },
@@ -234,17 +237,17 @@ export const RATIO_TABLES = [
   {
     table: true,
     id: 'loop', name: 'Loop diuretics', unit: 'mg',
-    intro: 'Equivalent doses from Brater 1998: IV furosemide 40 mg, bumetanide 1 mg, and torsemide 20 mg, with oral furosemide at twice the IV dose.',
-    caution: 'Oral furosemide absorption varies widely (10% to 100%); bumetanide and torsemide are 80% to 100% absorbed. Ethacrynic acid is not listed: there are no pharmacokinetic data to base an equivalence on (Brater 1998).',
-    basis: 'Equivalence is based on natriuretic response in healthy volunteers and patients: IV furosemide 40 mg, bumetanide 1 mg, and torsemide 20 mg each give a near-maximal response in normal kidney function (Brater 1998). The oral furosemide figure reflects its average bioavailability of about 50%.',
-    basisRefs: ['brater1998'],
+    intro: 'Oral furosemide 80 mg = IV furosemide 40 mg = bumetanide 1 mg = oral torsemide 20 mg (Brater 1998). The 4:1 oral furosemide to torsemide ratio was confirmed by measured natriuresis in heart failure patients (Rao 2025).',
+    caution: 'Most clinicians switch furosemide to torsemide at 2:1. In TRANSFORM-HF that ratio gave substantially more natriuresis than the furosemide it replaced (Rao 2025), so expect a stronger effect. The bumetanide label says 1 mg equals about 40 mg furosemide without naming the route; Brater compares it with IV furosemide. Oral furosemide absorption varies from 10% to 100%. Ethacrynic acid is not listed: there are no data to base an equivalence on (Brater 1998). In acute decompensated heart failure the IV dose is not an equivalence: the DOSE trial gave 1 or 2.5 times the home oral daily dose IV (Felker 2011).',
+    basis: 'Brater 1998 gives the doses that produce a near-maximal natriuretic response with normal kidney function: IV furosemide 40 mg, bumetanide 1 mg, torsemide 20 mg, with oral furosemide double the IV dose because about half is absorbed. Rao 2025 measured timed and 24-hour urine sodium in 88 patients with heart failure (recently discharged TRANSFORM-HF participants and stable outpatients) after their prescribed furosemide or torsemide: doses near 4:1 (oral furosemide 40 mg, torsemide 10 mg) gave similar natriuresis, while the 2:1 doses clinicians had chosen gave more with torsemide. TRANSFORM-HF itself (Mentz 2023) found no mortality difference between the two drugs. The bumetanide figure matches the FDA label.',
+    basisRefs: ['brater1998', 'rao2025', 'mentz2023', 'bumexLabel', 'felker2011'],
     drugs: [
-      { id: 'furosemide-po', name: 'Furosemide, oral', equiv: 80, step: 20 },
+      { id: 'furosemide-po', name: 'Furosemide, oral', equiv: 80, step: 20, detail: 'About 50% absorbed on average, range 10% to 100%' },
       { id: 'furosemide-iv', name: 'Furosemide, IV', equiv: 40, step: 10 },
-      { id: 'bumetanide', name: 'Bumetanide, oral or IV', equiv: 1, step: 0.5 },
-      { id: 'torsemide', name: 'Torsemide, oral or IV', equiv: 20, step: 5 },
+      { id: 'bumetanide', name: 'Bumetanide, oral or IV', equiv: 1, step: 0.5, detail: 'Same dose oral or IV; 80% to 100% absorbed', alt: [{ v: 2, src: 'bumexLabel', pair: ['furosemide-po'], note: '1:40 with furosemide, route not stated' }] },
+      { id: 'torsemide', name: 'Torsemide, oral', equiv: 20, step: 5, detail: 'Similar natriuresis at 4:1 with oral furosemide (Rao 2025); 80% to 100% absorbed', alt: [{ v: 40, src: 'transform', pair: ['furosemide-po'], note: '2:1 with oral furosemide, the ratio used in practice; gave more natriuresis' }] },
     ],
-    refs: ['brater1998'], review: UNREVIEWED,
+    refs: ['brater1998', 'rao2025', 'mentz2023', 'bumexLabel', 'felker2011'], review: UNREVIEWED,
   },
 ];
 

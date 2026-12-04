@@ -71,6 +71,9 @@ export const practical = ([lo, hi], step) => [roundStep(lo, step), roundStep(hi,
 
 // Results from other sources that list a different value for either drug.
 export function altResults(dose, from, to) {
+  const applies = (a, other) => !a.pair || a.pair.includes(other.id);
+  from = { ...from, alt: from.alt?.filter((a) => applies(a, to)) };
+  to = { ...to, alt: to.alt?.filter((a) => applies(a, from)) };
   const srcs = new Set([...(from.alt ?? []), ...(to.alt ?? [])].map((a) => a.src));
   const out = [];
   for (const src of srcs) {

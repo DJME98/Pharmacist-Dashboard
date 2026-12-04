@@ -113,3 +113,13 @@ test('every conversion has known sources and a review status', () => {
     assert.ok(['unverified', 'verified'].includes(item.review.status));
   }
 });
+
+test('loop diuretic alternative ratios apply only to their pair', () => {
+  const drug = (id) => table('loop').drugs.find((d) => d.id === id);
+  const furoPo = drug('furosemide-po'), furoIv = drug('furosemide-iv'), tor = drug('torsemide'), bum = drug('bumetanide');
+  assert.deepEqual(convertDose(40, furoPo.equiv, tor.equiv), [10, 10]);
+  assert.deepEqual(altResults(40, furoPo, tor).map((a) => [a.src, a.range]), [['transform', [20, 20]]]);
+  assert.deepEqual(altResults(40, furoPo, bum).map((a) => [a.src, a.range]), [['bumexLabel', [1, 1]]]);
+  assert.deepEqual(altResults(40, furoIv, tor), []);
+  assert.deepEqual(altResults(1, bum, tor), []);
+});
