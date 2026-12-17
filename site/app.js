@@ -13,6 +13,7 @@ import { CARE_ITEMS } from './data/care.js';
 import { TOOL_ITEMS } from './data/tools.js';
 import { renderTools, renderCare } from './tools-view.js';
 import { renderLocal } from './local-view.js';
+import { renderCeph } from './ceph-view.js';
 
 // Patient values live only in this variable. They are never stored or sent.
 const raw = emptyRaw();
@@ -218,7 +219,7 @@ function referencesPage() {
 
 function route() {
   const page = (location.hash || '#renal').slice(1);
-  currentPage = ['renal', 'body', 'acls', 'pals', 'vanco', 'amino', 'local', 'convert', 'care', 'labs', 'scores', 'peds', 'refs'].includes(page) ? page : 'renal';
+  currentPage = ['renal', 'body', 'acls', 'pals', 'vanco', 'amino', 'local', 'ceph', 'convert', 'care', 'labs', 'scores', 'peds', 'refs'].includes(page) ? page : 'renal';
   pkUpdate = null;
   document.querySelectorAll('[data-nav]').forEach((a) => {
     if (a.dataset.nav === currentPage) a.setAttribute('aria-current', 'page');
@@ -243,6 +244,13 @@ function route() {
     alertsEl = null;
     app.className = 'layout single';
     renderTools(h, currentPage, app);
+    return;
+  }
+  if (currentPage === 'ceph') {
+    resultsEl = null;
+    alertsEl = null;
+    app.className = 'layout single wide';
+    renderCeph(h, app);
     return;
   }
   if (currentPage === 'convert') {

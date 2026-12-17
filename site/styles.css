@@ -455,3 +455,39 @@ table.data tr td:first-child { }
 .la-metab span { color: var(--muted); font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
 .metab-amide { --mc: var(--amide); } .metab-ester { --mc: var(--ester); }
 .la-card .la-metab { margin-top: 8px; }
+
+
+/* Cephalosporins */
+:root { --g1: #2E7D32; --g2: #00838F; --g3: #1565C0; --g4: #6A1B9A; --g5: #AD1457; --g6: #5D4037; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g1: #A5D6A7; --g2: #80DEEA; --g3: #90CAF9; --g4: #CE93D8; --g5: #F48FB1; --g6: #BCAAA4; } }
+:root[data-theme="dark"] { --g1: #A5D6A7; --g2: #80DEEA; --g3: #90CAF9; --g4: #CE93D8; --g5: #F48FB1; --g6: #BCAAA4; }
+.layout.single.wide { max-width: 1100px; }
+.gen-scale { grid-template-columns: repeat(6, 1fr); }
+.tier-step.g1 { background: var(--g1); } .tier-step.g2 { background: var(--g2); } .tier-step.g3 { background: var(--g3); }
+.tier-step.g4 { background: var(--g4); } .tier-step.g5 { background: var(--g5); } .tier-step.g6 { background: var(--g6); }
+.tier.g1, tr.g1 { --tc: var(--g1); } .tier.g2, tr.g2 { --tc: var(--g2); } .tier.g3, tr.g3 { --tc: var(--g3); }
+.tier.g4, tr.g4 { --tc: var(--g4); } .tier.g5, tr.g5 { --tc: var(--g5); } .tier.g6, tr.g6 { --tc: var(--g6); }
+.tier-note b { color: var(--tc); }
+table.data.ceph td, table.data.ceph th { text-align: left; white-space: normal; vertical-align: top; }
+table.data.ceph td:nth-child(2) { min-width: 9em; }
+table.data.ceph td:nth-child(3), table.data.ceph td:nth-child(4) { min-width: 14em; }
+.cov-table th[scope=col] { font-size: .8rem; white-space: normal; text-align: center; min-width: 5.5em; vertical-align: bottom; }
+.cov-table th[scope=row] { text-align: left; white-space: nowrap; box-shadow: inset 6px 0 0 var(--tc); padding-left: 12px; position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.cov-table tr.hl th[scope=row] { background: color-mix(in srgb, var(--tc) 18%, var(--surface)); }
+.cov-table tr.cov-group th { background: var(--tc); color: #fff; text-align: left; padding: 5px 10px; font-size: .9rem; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cov-table tr.cov-group th { color: #111; } }
+:root[data-theme="dark"] .cov-table tr.cov-group th { color: #111; }
+.cov { text-align: center; font-weight: 800; }
+td.cov { border: 2px solid var(--surface); }
+.cov-y { background: color-mix(in srgb, #2E7D32 30%, var(--surface)); }
+.cov-p { background: color-mix(in srgb, #F9A825 38%, var(--surface)); }
+.cov-n { background: color-mix(in srgb, #9E9E9E 14%, var(--surface)); color: var(--muted); font-weight: 400; }
+.cov-u { background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 4px, color-mix(in srgb, #9E9E9E 18%, var(--surface)) 4px, color-mix(in srgb, #9E9E9E 18%, var(--surface)) 8px); color: var(--muted); }
+.cov-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.cov-legend .cov { padding: 3px 10px; border-radius: 4px; font-size: .9rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+table.data.cov-table th[scope=row] { padding-left: 12px; white-space: normal; min-width: 8em; max-width: 12em; font-size: .92rem; }
+@media (max-width: 600px) { table.data.cov-table th[scope=row] { min-width: 6.5em; font-size: .85rem; } }
+.tier table.ceph tr.hl td { font-weight: 400; }
+.tier table.ceph tr.hl td:first-child { font-weight: 800; }
+.layout.wide .tier { margin-top: 18px; }
