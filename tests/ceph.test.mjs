@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CEPH_GENERATIONS, CEPH_COVERAGE, CEPH_REFS } from '../site/data/cephalosporins.js';
+import { CEPH_GENERATIONS, CEPH_COVERAGE, CEPH_REFS, PCT_SOURCES, gradeFromPct } from '../site/data/cephalosporins.js';
 import { REFERENCES } from '../site/data/references.js';
 
 const all = CEPH_GENERATIONS.flatMap((g) => g.drugs);
@@ -29,4 +29,17 @@ test('highlighted products match the list given', () => {
 test('only ceftaroline covers MRSA and no cephalosporin is listed without a generation color', () => {
   assert.deepEqual(all.filter((d) => d.cov.mrsa === 'y').map((d) => d.id), ['ceftaroline']);
   for (const g of CEPH_GENERATIONS) assert.match(g.id, /^g[1-6]$/);
+});
+
+test('cells with surveillance percentages are graded from them', () => {
+  for (const d of all) for (const [col, [pct, src]] of Object.entries(d.pct ?? {})) {
+    assert.equal(d.cov[col], gradeFromPct(pct), `${d.id} ${col}`);
+    assert.ok(PCT_SOURCES[src] && REFERENCES[src], src);
+  }
+});
+
+test('cefprozil and cefdinir differ on H. influenzae and Moraxella', () => {
+  const by = (id) => all.find((d) => d.id === id);
+  assert.notEqual(by('cefprozil').cov.hflu, by('cefdinir').cov.hflu);
+  assert.notEqual(by('cefprozil').cov.mcat, by('cefdinir').cov.mcat);
 });
