@@ -1,7 +1,7 @@
 import { put } from './dom.js';
 import { ADULT_DOSES, PEDS_DOSES, ALGORITHMS, CATEGORIES, DOSE_CATEGORY, CHARTS } from './data/resus.js';
 import { REFERENCES } from './data/references.js';
-import { evaluateLine, parseWeight, BROSELOW, broselowZone } from './calc/resus.js';
+import { evaluateLine, parseWeight, BROSELOW, broselowZone, productVolume, tokenText } from './calc/resus.js';
 
 // Weights are held only in this object and are never stored or sent.
 const state = {
@@ -25,14 +25,11 @@ export function renderResus(h, kind, mount) {
 
   // Algorithm text with each dose shown as a colored chip.
   function lineNodes(text, kg) {
-    const parts = text.split(/(\{\{[\w-]+:\d+\}\})/);
+    const parts = text.split(/(\{\{[\w-]+:\d+(?::vol)?\}\})/);
     return parts.filter((x) => x !== '').map((part) => {
-      const m = part.match(/^\{\{([\w-]+):(\d+)\}\}$/);
+      const m = part.match(/^\{\{([\w-]+):(\d+)(?::(vol))?\}\}$/);
       if (!m) return part;
-      const dose = doses.find((d) => d.id === m[1]);
-      const line = dose?.lines[Number(m[2])];
-      if (!line) throw new Error(`Unknown dose reference ${part}`);
-      return h('mark', { class: `chip cat-${DOSE_CATEGORY[dose.id]}` }, evaluateLine(line, kg).dose);
+      return h('mark', { class: `chip cat-${DOSE_CATEGORY[m[1]]}${m[3] ? ' vol' : ''}` }, tokenText(doses, m[1], m[2], m[3], kg));
     });
   }
 
@@ -127,8 +124,23 @@ export function renderResus(h, kind, mount) {
               out.basis && h('span', { class: 'basis' }, out.basis)),
           ];
         })),
+        d.products && volumes(d, kg),
         d.note && h('p', { class: 'dose-note' }, d.note),
-        refLinks(d.refs)))))));
+        refLinks([...d.refs, ...new Set((d.products ?? []).map((p) => p.ref))])))))));
+  }
+
+  // Volume to give for each product; prefilled syringes first and highlighted.
+  function volumes(d, kg) {
+    const order = { syringe: 0, vial: 1, bag: 2 };
+    const list = [...d.products].sort((a, b) => order[a.kind] - order[b.kind]);
+    return h('div', { class: 'vols' },
+      h('p', { class: 'vols-head' }, 'Volume to give'),
+      list.map((p) => h('div', { class: `vol vol-${p.kind}` },
+        h('p', { class: 'vol-name' }, p.name, p.note && h('span', { class: 'basis' }, p.note)),
+        h('dl', {}, p.lines.flatMap((i) => {
+          const vol = productVolume(d.lines[i], kg, p);
+          return vol ? [h('dt', {}, d.lines[i].label), h('dd', {}, h('b', {}, vol.text))] : [];
+        })))));
   }
 
   function update() {

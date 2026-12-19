@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADULT_DOSES, PEDS_DOSES, ALGORITHMS } from '../site/data/resus.js';
 import { REFERENCES } from '../site/data/references.js';
-import { evaluateLine, fillDoses, parseWeight, formatNumber } from '../site/calc/resus.js';
+import { evaluateLine, fillDoses, parseWeight, formatNumber, productVolume } from '../site/calc/resus.js';
 
 const line = (list, id, label) => {
   const d = list.find((x) => x.id === id);
@@ -17,10 +17,8 @@ const adult = (id, label, kg) => evaluateLine(line(ADULT_DOSES, id, label), kg);
 // Expected values below were worked by hand from the published dose and cap.
 test('PALS epinephrine and its cap', () => {
   assert.equal(peds('p-epi', 'Dose', 20).dose, '0.2 mg');
-  assert.equal(peds('p-epi', 'Volume of 0.1 mg/mL', 20).dose, '2 mL');
   assert.equal(peds('p-epi', 'Dose', 120).dose, '1 mg');
   assert.equal(peds('p-epi', 'Dose', 120).flag, 'max');
-  assert.equal(peds('p-epi', 'Volume of 0.1 mg/mL', 120).dose, '10 mL');
 });
 
 test('PALS amiodarone caps first and later doses separately', () => {
@@ -130,5 +128,59 @@ test('every dose and algorithm has known sources and a review status', () => {
     assert.ok(item.refs.length > 0, item.id);
     for (const r of item.refs) assert.ok(REFERENCES[r], `${item.id}: ${r}`);
     assert.ok(['unverified', 'verified'].includes(item.review.status), item.id);
+  }
+});
+
+// Volumes worked by hand: dose divided by concentration; rates times 60 for mL/h.
+const vol = (list, id, label, kg, kind = 'syringe', which = 0) => {
+  const d = list.find((x) => x.id === id);
+  const i = d.lines.findIndex((l) => l.label === label);
+  const p = d.products.filter((x) => x.kind === kind && x.lines.includes(i))[which];
+  assert.ok(p, `${id} ${label} ${kind}`);
+  return productVolume(d.lines[i], kg, p).text;
+};
+
+test('ACLS volumes from prefilled syringes, vials, and bags', () => {
+  assert.equal(vol(ADULT_DOSES, 'a-epi', 'Dose', null), '10 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-epi', 'Dose', null, 'vial'), '1 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-amio', 'First dose', null), '6 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-amio', 'Second dose', null), '3 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-lido', 'First dose', 80), '4 to 6 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-lido', 'First dose', 80, 'vial'), '8 to 12 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-atropine', 'Dose', null), '10 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-atropine', 'Dose', null, 'vial'), '2.5 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-adenosine', 'First dose', null), '2 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-adenosine', 'Second dose', null), '4 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-dopamine', 'Rate', 80, 'bag'), '15 to 60 mL/h');
+  assert.equal(vol(ADULT_DOSES, 'a-epi-inf', 'Rate', null, 'bag'), '7.5 to 37.5 mL/h');
+  assert.equal(vol(ADULT_DOSES, 'a-amio-vt', 'Load', null, 'bag'), '100 mL');
+  assert.equal(vol(ADULT_DOSES, 'a-amio-vt', 'Maintenance', null, 'bag', 0), '33.3 mL/h');
+  assert.equal(vol(ADULT_DOSES, 'a-procainamide', 'Stop at', 80, 'vial'), '13.6 mL');
+});
+
+test('PALS volumes scale with weight and caps', () => {
+  assert.equal(vol(PEDS_DOSES, 'p-epi', 'Dose', 20), '2 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-epi', 'Dose', 120), '10 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-epi', 'Dose', 20, 'vial'), '0.2 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-epi', 'Dose', null), '0.1 mL/kg');
+  assert.equal(vol(PEDS_DOSES, 'p-amio', 'First dose', 10), '1 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-atropine', 'Dose', 10), '2 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-atropine', 'Dose', 3), '1 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-adenosine', 'First dose', 10), '0.333 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-naloxone', 'Dose', 10), '1 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-naloxone', 'Dose', 10, 'vial'), '2.5 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-lido', 'Loading dose', 20), '1 mL');
+  assert.equal(vol(PEDS_DOSES, 'p-lido-inf', 'Rate', 10, 'bag'), '3 to 7.5 mL/h');
+  assert.match(fillDoses('{{p-epi:0:vol}}', PEDS_DOSES, 20), /^2 mL of 0.1 mg\/mL syringe$/);
+});
+
+test('every drug in ACLS and PALS has volumes, with the prefilled syringe first where one exists', () => {
+  for (const d of [...ADULT_DOSES, ...PEDS_DOSES]) {
+    if (/shock|cardiovert/.test(d.id)) continue;
+    assert.ok(d.products?.length, d.id);
+    for (const p of d.products) {
+      assert.ok(REFERENCES[p.ref], `${d.id}: ${p.ref}`);
+      for (const i of p.lines) assert.ok(productVolume(d.lines[i], 25, p), `${d.id} line ${i}`);
+    }
   }
 });

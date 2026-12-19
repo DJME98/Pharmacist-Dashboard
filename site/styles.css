@@ -495,3 +495,19 @@ table.data.cov-table th[scope=row] { padding-left: 12px; white-space: normal; mi
 .cov-pct { display: block; font-size: .72rem; font-weight: 700; line-height: 1; margin-top: 2px; }
 .ceph-key { display: block; margin-top: 6px; font-size: .86rem; font-weight: 400; color: var(--ink); border-left: 3px solid var(--tc); padding-left: 7px; }
 .cov-head { margin-top: 28px !important; }
+
+/* Volume to give */
+.vols { margin-top: 10px; display: grid; gap: 6px; }
+.vols-head { margin: 0; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.vol { border-radius: 6px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.vol-name { margin: 0 0 2px; font-size: .86rem; font-weight: 700; }
+.vol-name .basis { margin-left: 6px; }
+.vol dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.vol dt { font-size: .85rem; color: var(--muted); }
+.vol dd { margin: 0; }
+.vol-syringe { border: 2px solid #E65100; background: color-mix(in srgb, #FFB300 22%, var(--surface)); }
+.vol-syringe dd b { font-size: 1.15rem; }
+.vol-vial, .vol-bag { opacity: .92; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vol-syringe { border-color: #FFB74D; } }
+:root[data-theme="dark"] .vol-syringe { border-color: #FFB74D; }
+mark.chip.vol { outline: 2px solid #E65100; }

@@ -75,12 +75,57 @@ export function evaluateLine(line, kg) {
   return { dose: `${formatNumber(value)} ${line.unit}`, basis, flag, value };
 }
 
-// Replaces {{doseId:lineIndex}} in algorithm text with the dose for this weight.
+const MCG_PER = { mg: 1000, mcg: 1 };
+
+// Volume of one product for one dose line. Bolus lines give mL; per-minute lines give mL/h.
+// Without a weight, weight-based lines give mL/kg (or mL/kg/h).
+export function productVolume(line, kg, product) {
+  let amount;
+  let unit;
+  let perKg = false;
+  if (line.amount !== undefined) {
+    amount = line.amount;
+    unit = line.amountUnit;
+  } else if (line.text) {
+    return null;
+  } else {
+    unit = line.unit;
+    const out = evaluateLine(line, kg);
+    if (out.needsWeight) { amount = line.range ?? line.perKg; perKg = true; } else amount = out.value;
+  }
+  const [mass, per] = unit.split('/');
+  if (!MCG_PER[mass] || !MCG_PER[product.unit]) return null;
+  const factor = MCG_PER[mass] / MCG_PER[product.unit];
+  const rate = per === 'min';
+  const values = (Array.isArray(amount) ? amount : [amount]).map((a) => (a * factor / product.conc) * (rate ? 60 : 1));
+  const volUnit = `mL${perKg ? '/kg' : ''}${rate ? '/h' : ''}`;
+  const text = values.length === 1 || values[0] === values[1]
+    ? `${formatNumber(values[0])} ${volUnit}`
+    : `${formatNumber(values[0])} to ${formatNumber(values[1])} ${volUnit}`;
+  return { text, values, unit: volUnit };
+}
+
+// Short product label for algorithm text: "0.1 mg/mL syringe".
+export function productShort(product) {
+  const kind = { syringe: 'syringe', vial: 'vial', bag: 'bag' }[product.kind];
+  return `${formatNumber(product.conc)} ${product.unit}/mL ${kind}`;
+}
+
+// "{{id:i}}" is the dose; "{{id:i:vol}}" is the volume of the first product listed for that line.
+export function tokenText(doses, id, index, mode, kg) {
+  const dose = doses.find((d) => d.id === id);
+  const line = dose?.lines[Number(index)];
+  if (!line) throw new Error(`Unknown dose reference ${id}:${index}`);
+  if (mode !== 'vol') return evaluateLine(line, kg).dose;
+  const product = dose.products?.find((p) => p.lines.includes(Number(index)));
+  const vol = product && productVolume(line, kg, product);
+  if (!vol) throw new Error(`No volume for ${id}:${index}`);
+  return `${vol.text} of ${productShort(product)}`;
+}
+
+export const TOKEN = /\{\{([\w-]+):(\d+)(?::(vol))?\}\}/g;
+
+// Replaces dose tokens in algorithm text with values for this weight.
 export function fillDoses(text, doses, kg) {
-  return text.replace(/\{\{([\w-]+):(\d+)\}\}/g, (match, id, index) => {
-    const dose = doses.find((d) => d.id === id);
-    const line = dose?.lines[Number(index)];
-    if (!line) throw new Error(`Unknown dose reference ${match}`);
-    return evaluateLine(line, kg).dose;
-  });
+  return text.replace(TOKEN, (match, id, index, mode) => tokenText(doses, id, index, mode, kg));
 }
